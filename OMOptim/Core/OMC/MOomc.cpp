@@ -868,7 +868,7 @@ bool MOomc::buildModel(QString model,QString & exeFile,QString & initFile)
     QString commandRes= evalCommand(commandText);
     commandRes.remove(QRegularExpression("[{|}|\"]"));
 
-    exeFile = commandRes.section(",",0,0);
+    exeFile = commandRes.section(",",0,0).trimmed();
     bool success = !exeFile.isEmpty();
     if(!success)
     {
@@ -881,7 +881,7 @@ bool MOomc::buildModel(QString model,QString & exeFile,QString & initFile)
         exeFile.append(".exe");
 #endif
         QDir dir = QFileInfo(exeFile).absoluteDir();
-        initFile = dir.absoluteFilePath(commandRes.section(",",1,1));
+        initFile = dir.absoluteFilePath(commandRes.section(",",1,1).trimmed());
     }
     return success;
 }
@@ -1058,6 +1058,16 @@ QString MOomc::evalCommand(QString command)
 
 QString MOomc::evalCommand(QString command,QString &errorString)
 {
+    // The in-process OMC (thread data, stack bounds, GC) belongs to the thread
+    // that initialized it, so commands from problem threads are run there.
+    if(QThread::currentThread() != thread())
+    {
+        QString result;
+        QMetaObject::invokeMethod(this, [&]() { result = evalCommand(command, errorString); },
+                                  Qt::BlockingQueuedConnection);
+        return result;
+    }
+
     if(!evalMutex.tryLock())
     {
         errorString = "Could not launch OMC command";
@@ -1089,14 +1099,14 @@ QString MOomc::evalCommand(QString command,QString &errorString)
 
             if (omc_Main_handleCommand(threadData, mmc_mk_scon(command.toUtf8().constData()), &reply_str))
             {
-                mResult = QString::fromUtf8(MMC_STRINGDATA(reply_str));
+                mResult = QString::fromUtf8(static_cast<const char*>(MMC_STRINGDATA(reply_str)));
                 InfoSender::instance()->send(Info(getResult(),ListInfo::OMCNORMAL2));
 
                 // display errors
                 void *error_str = NULL;
                 if (omc_Main_handleCommand(threadData, mmc_mk_scon("getErrorString()"), &error_str))
                 {
-                    errorString = QString::fromUtf8(MMC_STRINGDATA(error_str));
+                    errorString = QString::fromUtf8(static_cast<const char*>(MMC_STRINGDATA(error_str)));
                     errorString.remove("\"");
                     if((!errorString.isEmpty())&&(errorString!="\n"))
                         InfoSender::instance()->send(Info(errorString,ListInfo::OMCWARNING2));
