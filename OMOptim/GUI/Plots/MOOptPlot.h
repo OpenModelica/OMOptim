@@ -143,14 +143,14 @@ MOOptPlot::MOOptPlot()
 {
     //_curve1 initialization
     _curve1 = new QwtPlotCurve();
+#if QWT_VERSION >= 0x060000
+    _curve1->setSymbol(new QwtSymbol(QwtSymbol::Ellipse, QBrush(Qt::red), QPen(Qt::red), QSize(6, 6)));
+#else
     QwtSymbol sym1;
     sym1.setStyle(QwtSymbol::Ellipse);
     sym1.setSize(6);
     sym1.setPen(QPen(Qt::red));
     sym1.setBrush(QBrush(Qt::red));
-#if QWT_VERSION >= 0x060000
-    _curve1->setSymbol(&sym1);
-#else
     _curve1->setSymbol(sym1);
 #endif
     _curve1->setStyle(QwtPlotCurve::NoCurve);
@@ -159,14 +159,14 @@ MOOptPlot::MOOptPlot()
 
     //_curve2 initialization
     _curve2 = new QwtPlotCurve();
+#if QWT_VERSION >= 0x060000
+    _curve2->setSymbol(new QwtSymbol(QwtSymbol::Ellipse, QBrush(Qt::blue), QPen(Qt::blue), QSize(15, 15)));
+#else
     QwtSymbol sym2;
     sym2.setStyle(QwtSymbol::Ellipse);
     sym2.setSize(15);
     sym2.setPen(QPen(Qt::blue));
     sym2.setBrush(QBrush(Qt::blue));
-#if QWT_VERSION >= 0x060000
-    _curve2->setSymbol(&sym2);
-#else
     _curve2->setSymbol(sym2);
 #endif
     _curve2->setStyle(QwtPlotCurve::NoCurve);
