@@ -246,13 +246,15 @@ Variable* OpenModelica::variableFromFmi(const QDomElement & el,QString modelName
     if(!elType.isNull())
     {
         newVar->setDataType(OMREAL);
-        newVar->setValue(elType.attribute("start").toDouble(&ok));
+        if(elType.hasAttribute("start"))
+            newVar->setValue(elType.attribute("start").toDouble(&ok));
     }
     elType = el.firstChildElement("Integer");
     if(!elType.isNull())
     {
         newVar->setDataType(OMINTEGER);
-        newVar->setValue(elType.attribute("start").toInt(&ok));
+        if(elType.hasAttribute("start"))
+            newVar->setValue(elType.attribute("start").toInt(&ok));
     }
     elType = el.firstChildElement("Boolean");
     if(!elType.isNull())
